@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>1PG 비전보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<style>
+    :root {
+        --bg-color: #F5F6F8;
+        --card-bg: #FFFFFF;
+        --text-main: #191F28;
+        --text-sub: #8B95A1;
+        --toss-blue: #3182F6;
+        --danger: #F04452;
+        --danger-light: #FFF5F5;
+        --success: #00C853;
+        --freedom-bg: #F0F7FF;
+        --abundance-bg: #E8F5E9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+        font-family: 'Pretendard', -apple-system, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    #app {
+        max-width: 480px;
+        margin: 0 auto;
+        min-height: 100vh;
+        position: relative;
+        overflow-x: hidden;
+    }
+
+    .view {
+        display: none;
+        padding: 24px 20px 80px;
+        animation: fadeIn 0.3s ease forwards;
+    }
+    .view.active { display: block; }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .header { margin-bottom: 24px; }
+    .header h1 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+    .header p { font-size: 15px; color: var(--text-sub); }
+
+    /* Tabs */
+    .tabs {
+        display: flex;
+        background: #E5E8EB;
+        border-radius: 12px;
+        padding: 4px;
+        margin-bottom: 24px;
+    }
+    .tab {
+        flex: 1;
+        text-align: center;
+        padding: 10px 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-sub);
+        border-radius: 8px;
+        cursor: pointer;
+        transition: 0.2s ease;
+    }
+    .tab.active {
+        background: var(--card-bg);
+        color: var(--text-main);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    /* Cards */
+    .card {
+        background: var(--card-bg);
+        border-radius: 16px;
+        padding: 24px 20px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        transition: border 0.2s ease;
+        border: 2px solid transparent;
+    }
+    .card:focus-within { border-color: var(--toss-blue); }
+    .card.error { border-color: var(--danger); }
+    
+    .card-label { font-size: 12px; font-weight: 600; color: var(--toss-blue); margin-bottom: 8px; display: block; }
+    .card-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .card-desc { font-size: 14px; color: var(--text-sub); margin-bottom: 16px; }
+    
+    .tag {
+        display: inline-block;
+        padding: 6px 12px;
+        background: #F2F4F6;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        margin-top: 12px;
+    }
+
+    /* Inputs */
+    .input-group { position: relative; }
+    input[type="text"], input[type="number"], textarea {
+        width: 100%;
+        background: #F5F6F8;
+        border: none;
+        border-radius: 12px;
+        padding: 16px;
+        font-size: 16px;
+        font-family: inherit;
+        outline: none;
+        color: var(--text-main);
+        transition: box-shadow 0.2s ease;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, textarea:focus {
+        box-shadow: inset 0 0 0 2px var(--toss-blue);
+    }
+    textarea { resize: none; min-height: 80px; }
+    
+    .input-suffix {
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-main);
+        font-weight: 600;
+        pointer-events: none;
+    }
+    .has-suffix input { padding-right: 50px; text-align: right; }
+
+    /* Buttons */
+    .btn {
+        width: 100%;
+        height: 52px;
+        background: var(--toss-blue);
+        color: #FFF;
+        border: none;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .btn:disabled { background: #D1D6DB; cursor: not-allowed; }
+    .btn-link {
+        display: block;
+        text-align: center;
+        color: var(--toss-blue);
+        font-weight: 600;
+        margin-top: 16px;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    /* JSON Paste Textarea */
+    .json-textarea { height: 120px; font-family: monospace; font-size: 13px; }
+    .status-msg { font-size: 13px; font-weight: 600; margin-top: 8px; display: none; }
+    .status-msg.success { color: var(--success); display: block; }
+    .status-msg.error { color: var(--danger); display: block; }
+
+    /* Vision Board Styles */
+    .vb-section { margin-bottom: 24px; }
+    .vb-title { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+    
+    .pain-card { background: var(--danger-light); border-left: 4px solid var(--danger); }
+    .pain-card .card-title { color: var(--danger); }
+    
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #E5E8EB; }
+    th { color: var(--text-sub); font-weight: 600; white-space: nowrap; }
+    .row-survival { background: #FFF; }
+    .row-freedom { background: var(--freedom-bg); }
+    .row-abundance { background: var(--abundance-bg); }
+
+    /* Phase Scroll */
+    .phase-scroll {
+        display: flex;
+        overflow-x: auto;
+        gap: 12px;
+        padding-bottom: 12px;
+        scroll-snap-type: x mandatory;
+        -ms-overflow-style: none;  scrollbar-width: none;
+    }
+    .phase-scroll::-webkit-scrollbar { display: none; }
+    .phase-card {
+        flex: 0 0 85%;
+        scroll-snap-align: center;
+        border: 1px solid #E5E8EB;
+        cursor: pointer;
+    }
+    .phase-card.active { border: 2px solid var(--toss-blue); }
+    .phase-header { font-weight: 700; font-size: 16px; margin-bottom: 8px; border-bottom: 1px solid #E5E8EB; padding-bottom: 8px; }
+    .phase-row { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 13px; }
+    .checklist { margin-top: 12px; font-size: 13px; color: var(--text-sub); }
+    .checklist div { margin-bottom: 4px; }
+
+    /* Edit Input */
+    .pct-input {
+        width: 40px; text-align: right; border: 1px solid #D1D6DB; border-radius: 4px; padding: 2px; font-family: inherit; font-size: 12px;
+    }
+    
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Print Styles */
+    @media print {
+        body, #app { background: #FFF; max-width: 100%; padding: 0; margin: 0; }
+        .btn, .btn-link, .tabs { display: none !important; }
+        .card { box-shadow: none; border: 1px solid #E5E8EB; break-inside: avoid; margin-bottom: 16px; }
+        .phase-scroll { flex-wrap: wrap; overflow: visible; }
+        .phase-card { flex: 0 0 100%; margin-bottom: 12px; }
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+    <div id="view-survey" class="view active">
+        <div class="header">
+            <h1>1PG 비전보드</h1>
+            <p>팀이 같은 그림을 보기 위한 첫 걸음</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('hunter')">🏹 사냥꾼</div>
+            <div class="tab" onclick="switchTab('farmer')">🌾 농부</div>
+        </div>
+
+        <form id="survey-form">
+            <div id="tab-hunter" class="tab-content">
+                <div class="card">
+                    <span class="card-label">당신의 타입</span>
+                    <div class="card-title">아무것도 없는 데서 뭔가를 만들어내는 게 가장 재밌고, 반복 작업은 3일이면 질리는 사람.</div>
+                    <span class="tag">🏹 사냥꾼 (0→1 설계자)</span>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">탈출 금액</div>
+                    <div class="card-desc">지금 하고 있는 다른 일들을 전부 때려치울 수 있다고 느끼는 월 수입은?</div>
+                    <div class="input-group has-suffix">
+                        <input type="number" id="h_survival" required placeholder="0">
+                        <span class="input-suffix">만원</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">첫 변화</div>
+                    <div class="card-desc">그 돈이 들어오기 시작하면, 지금 삶에서 제일 먼저 바꾸고 싶은 건?</div>
+                    <input type="text" id="h_first_change" placeholder="이사, 퇴사, 장비, 여행 등">
+                </div>
+
+                <div class="card">
+                    <div class="card-title">꿈의 금액</div>
+                    <div class="card-desc">현실 따지지 말고. 월 이 정도면 인생이 진짜 바뀌었다 — 하는 금액은?</div>
+                    <div class="input-group has-suffix">
+                        <input type="number" id="h_dream" required placeholder="0">
+                        <span class="input-suffix">만원</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">꿈의 하루</div>
+                    <div class="card-desc">그 돈이 매달 들어오는 삶에서, 평일 하루를 묘사해봐.</div>
+                    <textarea id="h_dream_day" placeholder="아침에 일어나서 뭘 하고, 어디에 있고, 누구랑 있어?"></textarea>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">최악의 순간 (Pain Anchor)</div>
+                    <div class="card-desc">일하면서 '아, 이건 진짜 아니다' 싶었던 순간이 있어?</div>
+                    <textarea id="h_pain" placeholder="그때 몸이 어땠어? 머리가 어땠어?"></textarea>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">3년 후 공포</div>
+                    <div class="card-desc">지금 구조가 안 바뀌고 3년이 그대로 흘러가면?</div>
+                    <textarea id="h_fear" placeholder="어떤 상태가 돼 있을 것 같아?"></textarea>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">핵심 능력</div>
+                    <div class="card-desc">남들보다 확실히 잘하는 게 뭐야? 이건 나한테 시키면 빠르다 하는 것.</div>
+                    <input type="text" id="h_skill" placeholder="Ex) 가설 검증, 기획, 랜딩페이지 제작">
+                </div>
+
+                <div class="card">
+                    <div class="card-title">투자 한도</div>
+                    <div class="card-desc">이 사업 검증에 쓸 수 있는 돈이 최대 얼마야? (이 돈 날려도 생활 가능)</div>
+                    <div class="input-group has-suffix">
+                        <input type="number" id="h_invest_limit" required placeholder="0">
+                        <span class="input-suffix">만원</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">시간 한도</div>
+                    <div class="card-desc">이 사업이 안 되면 접겠다는 기간은?</div>
+                    <div class="input-group has-suffix">
+                        <input type="number" id="h_time_limit" required placeholder="0">
+                        <span class="input-suffix">개월</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">고객의 한 마디</div>
+                    <div class="card-desc">사업이 잘 되면, 고객이 친구한테 우리를 뭐라고 소개하면 좋겠어?</div>
+                    <input type="text" id="h_customer_word" placeholder="Ex) 여기꺼 쓰면 무조건 시간 절약돼">
+                </div>
+            </div>
+
+            <div id="tab-farmer" class="tab-content" style="display:none;">
+                <div class="card">
+                    <span class="card-label">당신의 타입</span>
+                    <div class="card-title">이미 만들어진 걸 키우고 최적화하는 게 가장 재밌고, 숫자가 매일 조금씩 올라가는 게 쾌감인 사람.</div>
+                    <span class="tag">🌾 농부 (1→1000 경영자)</span>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">탈출 금액</div>
+                    <div class="card-desc">지금 하고 있는 다른 일들을 전부 때려치울 수 있다고 느끼는 월 수입은?</div>
+                    <div class="input-group has-suffix">
+                        <input type="number" id="f_survival" required placeholder="0">
+                        <span class="input-suffix">만원</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">첫 변화</div>
+                    <div class="card-desc">그 돈이 들어오기 시작하면, 지금 삶에서 제일 먼저 바꾸고 싶은 건?</div>
+                    <input type="text" id="f_first_change" placeholder="이사, 퇴사, 장비, 여행 등">
+                </div>
+
+                <div class="card">
+                    <div class="card-title">꿈의 금액</div>
+                    <div class="card-desc">현실 따지지 말고. 월 이 정도면 인생이 진짜 바뀌었다 — 하는 금액은?</div>
+                    <div class="input-group has-suffix">
+                        <input type="number" id="f_dream" required placeholder="0">
+                        <span class="input-suffix">만원</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">꿈의 하루</div>
+                    <div class="card-desc">그 돈이 매달 들어오는 삶에서, 평일 하루를 묘사해봐.</div>
+                    <textarea id="f_dream_day" placeholder="아침에 일어나서 뭘 하고, 어디에 있고, 누구랑 있어?"></textarea>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">최악의 순간 (Pain Anchor)</div>
+                    <div class="card-desc">일하면서 '아, 이건 진짜 아니다' 싶었던 순간이 있어?</div>
+                    <textarea id="f_pain" placeholder="그때 몸이 어땠어? 머리가 어땠어?"></textarea>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">3년 후 공포</div>
+                    <div class="card-desc">지금 구조가 안 바뀌고 3년이 그대로 흘러가면?</div>
+                    <textarea id="f_fear" placeholder="어떤 상태가 돼 있을 것 같아?"></textarea>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">핵심 능력</div>
+                    <div class="card-desc">이건 내가 맡으면 꾸준히 잘 굴러간다 — 하는 업무가 뭐야?</div>
+                    <input type="text" id="f_skill" placeholder="Ex) 고객 관리, 데이터 분석, 인력 관리">
+                </div>
+
+                <div class="card">
+                    <div class="card-title">리스크 허용도</div>
+                    <div class="card-desc">이 사업에 자기 돈을 넣을 수 있어? 최대 얼마까지?</div>
+                    <div class="input-group has-suffix">
+                        <input type="number" id="f_invest" required placeholder="0">
+                        <span class="input-suffix">만원</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">최소 합류 조건</div>
+                    <div class="card-desc">어떤 조건이 갖춰져야 합류하겠다고 결정할 수 있어?</div>
+                    <textarea id="f_condition" placeholder="Ex) 검증된 매출 100만원, 명확한 역할"></textarea>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">고객의 한 마디</div>
+                    <div class="card-desc">사업이 잘 되면, 고객이 친구한테 우리를 뭐라고 소개하면 좋겠어?</div>
+                    <input type="text" id="f_customer_word" placeholder="Ex) 안정적이고 CS 처리가 완벽해">
+                </div>
+            </div>
+            
+            <button type="button" class="btn" id="btn-copy" onclick="copyJSON()">결과 복사하기</button>
+            <a class="btn-link" onclick="goToView('view-merge')">비전보드 생성하러 가기 →</a>
+        </form>
+    </div>
+
+    <div id="view-merge" class="view">
+        <div class="header">
+            <h1>비전보드 생성</h1>
+            <p>두 사람의 데이터를 합치면 비전보드가 완성됩니다</p>
+        </div>
+
+        <div class="card">
+            <span class="card-label">🏹 사냥꾼 (창업자)</span>
+            <textarea id="merge_hunter" class="json-textarea" placeholder="사냥꾼의 설문 결과 JSON을 붙여넣으세요"></textarea>
+            <p id="status_hunter" class="status-msg"></p>
+        </div>
+
+        <div class="card">
+            <span class="card-label">🌾 농부 (경영자)</span>
+            <textarea id="merge_farmer" class="json-textarea" placeholder="농부의 설문 결과 JSON을 붙여넣으세요"></textarea>
+            <p id="status_farmer" class="status-msg"></p>
+        </div>
+
+        <button type="button" class="btn" id="btn-generate" disabled onclick="generateVisionBoard()">비전보드 생성하기</button>
+        <a class="btn-link" onclick="goToView('view-survey')">← 설문으로 돌아가기</a>
+    </div>
+
+    <div id="view-result" class="view">
+        <div class="header">
+            <h1>1PG 비전보드</h1>
+            <p>공동의 목표와 명확한 역할 분담</p>
+        </div>
+
+        <div class="vb-section">
+            <div class="grid-2">
+                <div class="card pain-card">
+                    <div class="card-title">🏹 사냥꾼의 최악</div>
+                    <div class="card-desc" id="vb_h_pain"></div>
+                </div>
+                <div class="card pain-card">
+                    <div class="card-title">🌾 농부의 최악</div>
+                    <div class="card-desc" id="vb_f_pain"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="vb-section">
+            <div class="vb-title">라이프스타일 3단계</div>
+            <div class="card" style="padding: 16px 12px; overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>Survival</th>
+                            <th>Freedom</th>
+                            <th>Abundance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vb_lifestyle_tbody">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="vb-section">
+            <div class="vb-title">Phase 트랙</div>
+            <div class="phase-scroll" id="vb_phases">
+                </div>
+        </div>
+
+        <div class="vb-section">
+            <div class="vb-title">매출 트리거 & 수익 배분표</div>
+            <div class="card" style="padding: 16px 12px; overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>라인</th>
+                            <th>월매출 목표</th>
+                            <th>회사 재투자</th>
+                            <th>사냥꾼 (실수령)</th>
+                            <th>농부 (실수령)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vb_revenue_tbody">
+                        </tbody>
+                </table>
+                <p style="font-size:11px; color:var(--text-sub); margin-top:8px;">* %값을 클릭하여 수정 가능. 회사 지분은 자동 조정됩니다.</p>
+            </div>
+        </div>
+
+        <div class="vb-section">
+            <div class="vb-title">빠른 루프 & 실패 정의</div>
+            <div class="card">
+                <div style="font-weight:600; margin-bottom:8px;">타임라인</div>
+                <ul class="checklist">
+                    <li>실행→결과: 24시간</li>
+                    <li>1회 루프: 72시간 (3일)</li>
+                    <li>피벗 판단: 2주 (3회 루프)</li>
+                    <li>모델 재선택: 6주 (3회 피벗)</li>
+                    <li>최종 데드라인: <strong id="vb_h_time"></strong>개월</li>
+                </ul>
+                <hr style="border:0; border-top:1px solid #E5E8EB; margin:16px 0;">
+                <div style="font-weight:600; margin-bottom:8px; color:var(--danger);">실패 정의 (중단 조건)</div>
+                <ul class="checklist">
+                    <li>사냥꾼이 가설 검증 없이 단순 반복 실행만 하고 있다</li>
+                    <li>새로운 아이디어에 꽂혀 현재 Phase를 포기했다</li>
+                    <li>데드라인 내 Survival Line(월 <span id="vb_fail_rev"></span>만) 미달</li>
+                    <li>투자 한도(<span id="vb_fail_limit"></span>만) 초과 소진</li>
+                </ul>
+            </div>
+        </div>
+
+        <button class="btn" onclick="window.print()" style="margin-bottom:12px;">PDF로 저장</button>
+        <a class="btn-link" onclick="goToView('view-survey')">설문 다시 하기</a>
+    </div>
+
+</div>
+
+<script>
+    let currentTab = 'hunter';
+    let parsedData = { hunter: null, farmer: null };
+    let calcs = {}; // Calculated revenues & percentages
+
+    // 1. Navigation & Tabs
+    function goToView(viewId) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(viewId).classList.add('active');
+        window.scrollTo(0, 0);
+    }
+
+    function switchTab(tabId) {
+        currentTab = tabId;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+        
+        event.target.classList.add('active');
+        document.getElementById('tab-' + tabId).style.display = 'block';
+    }
+
+    // 2. Survey Copy JSON
+    function copyJSON() {
+        const prefix = currentTab === 'hunter' ? 'h_' : 'f_';
+        const fields = ['survival', 'first_change', 'dream', 'dream_day', 'pain', 'fear', 'skill', 'customer_word'];
+        
+        if (currentTab === 'hunter') { fields.push('invest_limit', 'time_limit'); }
+        else { fields.push('invest', 'condition'); }
+
+        let isValid = true;
+        let data = {};
+
+        fields.forEach(f => {
+            const el = document.getElementById(prefix + f);
+            if (el.required && !el.value) {
+                isValid = false;
+                el.closest('.card').classList.add('error');
+            } else {
+                el.closest('.card').classList.remove('error');
+                data[f] = el.type === 'number' ? Number(el.value) : el.value;
+            }
+        });
+
+        if (!isValid) return;
+
+        const resultJSON = {
+            type: currentTab,
+            data: data
+        };
+
+        navigator.clipboard.writeText(JSON.stringify(resultJSON, null, 2)).then(() => {
+            const btn = document.getElementById('btn-copy');
+            const originalText = btn.innerText;
+            btn.innerText = "✓ 복사 완료 — 상대방에게 보내주세요";
+            btn.style.background = "var(--success)";
+            setTimeout(() => {
+                btn.innerText = originalText;
+                btn.style.background = "var(--toss-blue)";
+            }, 2000);
+        });
+    }
+
+    // 3. Merge Validation
+    ['hunter', 'farmer'].forEach(type => {
+        document.getElementById('merge_' + type).addEventListener('input', function(e) {
+            const statusEl = document.getElementById('status_' + type);
+            try {
+                const json = JSON.parse(e.target.value);
+                if (json.type === type && json.data && json.data.survival) {
+                    statusEl.innerText = `✓ 확인됨 (${type === 'hunter' ? '사냥꾼' : '농부'})`;
+                    statusEl.className = 'status-msg success';
+                    parsedData[type] = json.data;
+                } else {
+                    throw new Error("Invalid type");
+                }
+            } catch (err) {
+                statusEl.innerText = "✗ 형식이 올바르지 않습니다.";
+                statusEl.className = 'status-msg error';
+                parsedData[type] = null;
+            }
+            checkMergeStatus();
+        });
+    });
+
+    function checkMergeStatus() {
+        const btn = document.getElementById('btn-generate');
+        if (parsedData.hunter && parsedData.farmer) {
+            btn.disabled = false;
+        } else {
+            btn.disabled = true;
+        }
+    }
+
+    // 4. Generate Vision Board
+    function generateVisionBoard() {
+        const H = parsedData.hunter;
+        const F = parsedData.farmer;
+
+        // Calc Logic
+        calcs.h_surv = H.survival; calcs.h_mid = H.survival * 10; calcs.h_lux = H.survival * 100;
+        calcs.f_surv = F.survival; calcs.f_mid = F.survival * 10; calcs.f_lux = F.survival * 100;
+
+        // Reinvest rate is 45% (0.45) -> Revenue = Need / (1 - 0.45) = Need / 0.55
+        calcs.surv_rev = Math.ceil((calcs.h_surv + calcs.f_surv) / 0.55);
+        calcs.free_rev = Math.ceil((calcs.h_mid + calcs.f_mid) / 0.55);
+        calcs.abun_rev = Math.ceil((calcs.h_lux + calcs.f_lux) / 0.55);
+
+        // Base Shares
+        calcs.shares = {
+            surv: { c: 45, h: 33, f: 22 },
+            free: { c: 40, h: 28, f: 32 },
+            abun: { c: 35, h: 25, f: 40 }
+        };
+
+        // Render Sec 1
+        document.getElementById('vb_h_pain').innerText = `"${H.pain}"\n\n만약 3년 뒤에도 똑같다면:\n"${H.fear}"`;
+        document.getElementById('vb_f_pain').innerText = `"${F.pain}"\n\n만약 3년 뒤에도 똑같다면:\n"${F.fear}"`;
+
+        // Render Sec 2 (Table)
+        document.getElementById('vb_lifestyle_tbody').innerHTML = `
+            <tr class="row-survival">
+                <th>사냥꾼</th>
+                <td>${calcs.h_surv}만<br><span style="font-size:11px;color:#8B95A1">${H.first_change}</span></td>
+                <td>${calcs.h_mid}만<br><span style="font-size:11px;color:#8B95A1">설계에만 집중, 원격 자유</span></td>
+                <td>${calcs.h_lux}만<br><span style="font-size:11px;color:#8B95A1">${H.dream_day.substring(0,20)}...</span></td>
+            </tr>
+            <tr class="row-survival">
+                <th>농부</th>
+                <td>${calcs.f_surv}만<br><span style="font-size:11px;color:#8B95A1">${F.first_change}</span></td>
+                <td>${calcs.f_mid}만<br><span style="font-size:11px;color:#8B95A1">자동 확장</span></td>
+                <td>${calcs.f_lux}만<br><span style="font-size:11px;color:#8B95A1">자동 확장</span></td>
+            </tr>
+        `;
+
+        // Render Sec 3 (Phases)
+        const phasesHTML = `
+            <div class="card phase-card" onclick="toggleActive(this)">
+                <div class="phase-header">P0. 가설 검증</div>
+                <div class="phase-row"><span>매출:</span> <strong>0원</strong></div>
+                <div class="phase-row"><span>사냥꾼:</span> 가설수립/MVP (100%)</div>
+                <div class="phase-row"><span>농부:</span> 미투입</div>
+                <div class="checklist">
+                    <div>□ 가설 한 문장 정의</div>
+                    <div>□ 가치 흐름 설계 완료</div>
+                </div>
+            </div>
+            <div class="card phase-card" onclick="toggleActive(this)">
+                <div class="phase-header">P1. 첫 수익</div>
+                <div class="phase-row"><span>매출:</span> <strong>1원 이상</strong></div>
+                <div class="phase-row"><span>사냥꾼:</span> 시장노출/피드백 (100%)</div>
+                <div class="phase-row"><span>수익:</span> 100% 회사 재투자</div>
+                <div class="checklist">
+                    <div>□ 수익 1원 이상 달성</div>
+                    <div>□ 7일 자립 작동</div>
+                </div>
+            </div>
+            <div class="card phase-card" onclick="toggleActive(this)">
+                <div class="phase-header">P2. Survival Line</div>
+                <div class="phase-row"><span>매출:</span> <strong style="color:var(--toss-blue)">${calcs.surv_rev}만원</strong></div>
+                <div class="phase-row"><span>사냥꾼:</span> 시스템 루프 최적화 (70%)</div>
+                <div class="phase-row"><span>농부:</span> 운영 인수/KPI 세팅 (30%)</div>
+                <div class="checklist">
+                    <div>□ 월매출 Survival 도달</div>
+                    <div>□ 2개월 연속 유지</div>
+                    <div>□ 농부 독립 운영 시작</div>
+                </div>
+            </div>
+            <div class="card phase-card" onclick="toggleActive(this)">
+                <div class="phase-header">P3. Freedom Line</div>
+                <div class="phase-row"><span>매출:</span> <strong style="color:var(--success)">${calcs.free_rev}만원</strong></div>
+                <div class="phase-row"><span>사냥꾼:</span> 신규 노드 설계 (30%)</div>
+                <div class="phase-row"><span>농부:</span> 전체 운영/성장 (70%)</div>
+                <div class="checklist">
+                    <div>□ 6개월 연속 유지</div>
+                    <div>□ 사냥꾼 투입 주 2시간 이하</div>
+                </div>
+            </div>
+            <div class="card phase-card" onclick="toggleActive(this)">
+                <div class="phase-header">EXIT. Abundance</div>
+                <div class="phase-row"><span>매출:</span> <strong style="color:#9C27B0">${calcs.abun_rev}만원</strong></div>
+                <div class="phase-row"><span>사냥꾼:</span> 포트폴리오 감독 (5%)</div>
+                <div class="phase-row"><span>농부:</span> 완전 자립 총괄 (95%)</div>
+                <div class="checklist">
+                    <div>□ 시스템의 완전한 자율화</div>
+                </div>
+            </div>
+        `;
+        document.getElementById('vb_phases').innerHTML = phasesHTML;
+
+        // Render Sec 4 (Revenue Table)
+        renderRevenueTable();
+
+        // Render Sec 5
+        document.getElementById('vb_h_time').innerText = H.time_limit;
+        document.getElementById('vb_fail_rev').innerText = calcs.surv_rev;
+        document.getElementById('vb_fail_limit').innerText = H.invest_limit;
+
+        goToView('view-result');
+    }
+
+    function toggleActive(el) {
+        document.querySelectorAll('.phase-card').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+    }
+
+    function renderRevenueTable() {
+        const html = ['surv', 'free', 'abun'].map((key) => {
+            const rowClass = key === 'surv' ? 'row-survival' : (key === 'free' ? 'row-freedom' : 'row-abundance');
+            const rev = key === 'surv' ? calcs.surv_rev : (key === 'free' ? calcs.free_rev : calcs.abun_rev);
+            const label = key === 'surv' ? 'Survival' : (key === 'free' ? 'Freedom' : 'Abundance');
+            const s = calcs.shares[key];
+            
+            const h_val = Math.floor(rev * (s.h / 100));
+            const f_val = Math.floor(rev * (s.f / 100));
+
+            return `
+            <tr class="${rowClass}">
+                <td style="font-weight:600">${label}</td>
+                <td>${rev}만</td>
+                <td id="td_c_${key}">${s.c}%</td>
+                <td><input type="number" class="pct-input" value="${s.h}" onchange="updateShare('${key}', 'h', this.value)">%<br><span style="font-size:11px">${h_val}만</span></td>
+                <td><input type="number" class="pct-input" value="${s.f}" onchange="updateShare('${key}', 'f', this.value)">%<br><span style="font-size:11px">${f_val}만</span></td>
+            </tr>`;
+        }).join('');
+        document.getElementById('vb_revenue_tbody').innerHTML = html;
+    }
+
+    function updateShare(level, role, value) {
+        let val = parseInt(value) || 0;
+        let otherRole = role === 'h' ? 'f' : 'h';
+        let otherVal = calcs.shares[level][otherRole];
+        
+        if (val + otherVal > 100) val = 100 - otherVal; // Prevent exceeding 100%
+        
+        calcs.shares[level][role] = val;
+        calcs.shares[level].c = 100 - val - otherVal;
+        
+        renderRevenueTable(); // Re-render to update calculations
+    }
+</script>
+</body>
+</html>
